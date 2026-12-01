@@ -432,6 +432,11 @@ document.addEventListener('visibilitychange',function(){
  if(!me)return;if(TODAY!==iso(new Date())||(hiddenAt&&Date.now()-hiddenAt>18e5)){freshReload();return}
  askTodayR1()});
 setInterval(function(){if(me&&!document.hidden&&TODAY!==iso(new Date())&&idle())freshReload()},60000);
+/* Nouvelle version en ligne : une page restée ouverte (ordinateur, iPhone) se met à jour toute seule. Change APP_V à chaque mise en ligne. */
+var APP_V='2026-12-01a',newV=false;
+function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/APP_V='([^']+)'/.exec(t||'');var tried='';try{tried=sessionStorage.getItem('f5_v')||''}catch(e){}if(m&&m[1]!==APP_V&&m[1]!==tried){newV=true;try{sessionStorage.setItem('f5_v',m[1])}catch(e){}toast('Nouvelle version de l’application : mise à jour…')}}).catch(function(){})}
+setInterval(function(){if(!document.hidden)checkVersion();if(newV&&idle())freshReload()},5*60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){checkVersion();if(newV&&idle())freshReload()}});
 var agenda=[],exoW={},vaHist=[],goals={c1:0,c2:0,c3:0,skipped:false},exi=null,curTab='focus',exoReady=false;
 
 /* ===== Utilitaires ===== */
