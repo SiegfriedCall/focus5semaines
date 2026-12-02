@@ -434,7 +434,7 @@ document.addEventListener('visibilitychange',function(){
  askTodayR1()});
 setInterval(function(){if(me&&!document.hidden&&TODAY!==iso(new Date())&&idle())freshReload()},60000);
 /* Nouvelle version en ligne : une page restée ouverte (ordinateur, iPhone) se met à jour toute seule. Change APP_V à chaque mise en ligne. */
-var APP_V='2026-12-02b',newV=false;
+var APP_V='2026-12-02d',newV=false;
 function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/APP_V='([^']+)'/.exec(t||'');var tried='';try{tried=sessionStorage.getItem('f5_v')||''}catch(e){}if(m&&m[1]!==APP_V&&m[1]!==tried){newV=true;try{sessionStorage.setItem('f5_v',m[1])}catch(e){}toast('Nouvelle version de l’application : mise à jour…')}}).catch(function(){})}
 setInterval(function(){if(!document.hidden)checkVersion();if(newV&&idle())freshReload()},5*60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkVersion();if(newV&&idle())freshReload()}});
@@ -450,8 +450,10 @@ function mondayOf(d){return add(d,-((dow(d)+6)%7))}
 function isoWeek(d){var t=new Date(d+'T00:00:00');t.setDate(t.getDate()+3-((t.getDay()+6)%7));var w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+((w1.getDay()+6)%7))/7)}
 function z(){var o={};C.forEach(function(c){o[c[0]]=0});return o}
 function pts(r){return C.reduce(function(a,c){return a+(r[c[0]]||0)*c[4]},0)}
-function fmt(n){return Number(n).toLocaleString('fr-FR')}
-function eur(n){return Math.round(n).toLocaleString('fr-FR')+' €'}
+/* Séparateur de milliers : espace insécable classique (l'espace fine de toLocaleString n'existe pas dans toutes les polices en gras) */
+function nbs(t){return String(t).replace(/\u202f/g,'\u00a0')}
+function fmt(n){return nbs(Number(n).toLocaleString('fr-FR'))}
+function eur(n){return nbs(Math.round(n).toLocaleString('fr-FR'))+' €'}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function sum(days,src){src=src||data;var o=z();days.forEach(function(d){var r=src[d];if(r)C.forEach(function(c){o[c[0]]+=r[c[0]]||0})});return o}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -809,7 +811,7 @@ function exoWeeks(){var r=exoRange(),a=mondayOf(r.s),b=mondayOf(TODAY<r.e?TODAY:
 function weekAuto(m){var r=exoRange(),n=0;span(m,7).forEach(function(d){if(d>=r.s&&d<=r.e&&mine[d])n+=mine[d].r1||0});return n}
 function weekLocked(m){return (m>=start&&add(m,6)<=lastDay())||runLocked(m)}
 
-function gaugeEl(vol,enc,thr,prog){ /* vol : volume affiché sur le compteur ; prog : volume compté pour l'objectif (par défaut vol) */
+function gaugeEl(vol,enc,thr,prog,lab){ /* vol : volume affiché sur le compteur ; prog : volume compté pour l'objectif (par défaut vol) ; lab : libellé du compteur */
  var on=thr>0,max=thr||1,vv=vol||0,pv=prog===undefined||prog===null?vv:prog,has=on&&vol!==null,v=has?Math.min(1,pv/max):0,t=has?Math.min(1,(pv+enc)/max):0,A0=-120,SW=240;
  function P(f,r){var a=(A0+SW*f)*Math.PI/180;return[(100+r*Math.sin(a)).toFixed(2),(100-r*Math.cos(a)).toFixed(2)]}
  function arc(f0,f1,r,cls,w){if(f1-f0<=0.0005)return '';var p0=P(f0,r),p1=P(f1,r);return '<path class="'+cls+'" d="M'+p0[0]+' '+p0[1]+' A'+r+' '+r+' 0 '+(((f1-f0)*SW>180)?1:0)+' 1 '+p1[0]+' '+p1[1]+'" fill="none" stroke-width="'+w+'"/>'}
@@ -818,7 +820,7 @@ function gaugeEl(vol,enc,thr,prog){ /* vol : volume affiché sur le compteur ; p
   if(mj&&on){var q=P(f,52);tk+='<text x="'+q[0]+'" y="'+(+q[1]+3)+'" text-anchor="middle" class="gl">'+cp(thr*f)+'</text>'}}
  var d=el('div','gauge');
  d.innerHTML='<svg viewBox="0 0 200 150" role="img" aria-label="'+(on?'Compteur de progression vers l’objectif '+cp(thr):'Compteur : choisis un objectif')+'">'+arc(0,1,88,'gtr',9)+arc(0,v,88,'gvol',9)+arc(v,t,88,'genc',9)+tk+
-  '<text x="100" y="128" text-anchor="middle" class="gp">'+(has?Math.round(pv/max*100)+' %':'–')+'</text><text x="100" y="141" text-anchor="middle" class="gs">'+(on?'de l’objectif':'')+'</text>'+
+  '<text x="100" y="128" text-anchor="middle" class="gp">'+(has?Math.round(pv/max*100)+' %':'–')+'</text><text x="100" y="141" text-anchor="middle" class="gs">'+(on?(has&&enc>0?'acté · '+Math.round(t*100)+' % avec l’encours':'de l’objectif'):'')+'</text>'+
   '<g class="needle" style="transform-origin:100px 100px;transform:rotate('+A0+'deg)"><polygon points="97.5,104 100,30 102.5,104"/><circle cx="100" cy="100" r="8"/><circle cx="100" cy="100" r="3" class="hub"/></g></svg>'+
   (on?'':'<div class="gnone">Choisis ton objectif pour activer le compteur</div>');
  function odo(label,cls,val){var w=el('div','odo '+cls),lb=el('div','olb');lb.innerHTML='<i></i>'+label;w.appendChild(lb);
@@ -826,7 +828,7 @@ function gaugeEl(vol,enc,thr,prog){ /* vol : volume affiché sur le compteur ; p
   var u=el('span','odu','€');row.appendChild(u);w.appendChild(row);
   function show(x){var str=String(Math.round(x)).padStart(n,'0');cells.forEach(function(c,k){c.textContent=str[k]})}
   show(0);var t0=null;function step(ts){if(t0===null)t0=ts;var p=Math.min(1,(ts-t0)/1100);show(val*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step);return w}
- if(vol!==null){d.appendChild(odo('Volume acté','ov',vv));d.appendChild(odo('Encours','oe',enc))}
+ if(vol!==null){d.appendChild(odo(lab||'Volume acté','ov',vv));d.appendChild(odo('Encours','oe',enc))}
  var nd=d.querySelector('.needle');requestAnimationFrame(function(){requestAnimationFrame(function(){nd.style.transform='rotate('+(A0+SW*t)+'deg)'})});
  return d;
 }
@@ -916,7 +918,7 @@ var MJW={std:{tp:135,da:68},'90':{tp:270,da:135}};
 var mp=null,mdays={},mjDay=null,mjOpen={};
 function mojoOn(){return !!me&&(MOJO_ALL||me.role==='admin')}
 function mjPts(r){if(!r)return 0;return Math.round(MJ.reduce(function(a,x){return a+(Number(r[x[0]])||0)*x[3]},0)*10)/10}
-function fp(n){return Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1})}
+function fp(n){return nbs(Number(n).toLocaleString('fr-FR',{maximumFractionDigits:1}))}
 async function loadMojo(){
  var r=await sb.from('mojo_profile').select('data').eq('user_id',me.id).maybeSingle();mp=(r.data&&r.data.data)||{};
  var g=exoRange(),qd=await sb.from('mojo_days').select('day,data').eq('user_id',me.id).gte('day',add(g.s,-100));mdays={};(qd.data||[]).forEach(function(x){mdays[x.day]=x.data||{}});
@@ -1122,8 +1124,10 @@ function mjR1Card(){
 function mjObjCard(){
  var c=$('mjObj');if(!c)return;c.innerHTML='';var g=mjGoal();
  var hh=el('div','row sp');hh.appendChild(el('h2','h','Mon objectif'));hh.lastChild.style.margin='0';hh.appendChild(el('span','tag',g.label));c.appendChild(hh);
- c.appendChild(gaugeEl(g.vol,g.enc,g.thr,g.prog));
- if(mp.rhythm==='90'&&g.vol!==null){var p9=el('p','mut');p9.style.textAlign='center';p9.innerHTML='Depuis le début du 90 jours : <b>+'+eur(g.prog)+'</b><br><small>Point de départ : '+eur(Number(mp.base_vol)||0)+' de volume d’affaires sur l’exercice</small>';c.appendChild(p9)}
+ /* En 90 jours, le compteur, l'arc et le % montrent tous le volume acté depuis le début du 90 jours, à la même échelle que l'encours */
+ var r90=mp.rhythm==='90';
+ c.appendChild(r90?gaugeEl(g.prog,g.enc,g.thr,g.prog,'Acté sur le 90 jours'):gaugeEl(g.vol,g.enc,g.thr));
+ if(r90&&g.vol!==null){var p9=el('p','mut');p9.style.textAlign='center';p9.innerHTML='Volume d’affaires sur l’exercice : <b>'+eur(g.vol)+'</b><br><small>dont '+eur(Number(mp.base_vol)||0)+' avant le début du 90 jours</small>';c.appendChild(p9)}
  if(g.vol===null){var nv=el('p','mut','Aucun volume d’affaires renseigné.');nv.style.textAlign='center';c.appendChild(nv)}
  if(vaHist[0]){var lu=el('div','tiny','Dernière mise à jour le '+dm(String(vaHist[0].created_at||vaHist[0].week).slice(0,10))+'.');lu.style.textAlign='center';c.appendChild(lu)}
  var rw=mjRew();if(rw){var rb=el('div','mjrew');rb.innerHTML='<span>🎁</span><div><small>Ce que tu t’offres à l’arrivée</small><b>'+esc(rw)+'</b></div>';c.appendChild(rb)}
@@ -1575,7 +1579,7 @@ function scIrr(fl){ /* fl : flux annuels, fl[0] = mise de départ (négative) */
  function npv(r){var s=0;for(var i=0;i<fl.length;i++)s+=fl[i]/Math.pow(1+r,i);return s}
  var lo=-0.99,hi=1,a=npv(lo),b=npv(hi);if(a*b>0)return null;
  for(var k=0;k<200;k++){var m=(lo+hi)/2,v=npv(m);if(Math.abs(v)<1e-7)return m;if(a*v<0){hi=m;b=v}else{lo=m;a=v}}return (lo+hi)/2}
-function scEur2(v){return v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0€'}
+function scEur2(v){return nbs(v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u00a0€'}
 function scPartsN(a,pu,fl){return Math.max(1,fl?Math.floor(a/pu+1e-9):Math.round(a/pu))} /* arrondi à la part la plus proche (à l'inférieur pour une SCPI plafonnée), au moins 1 part */
 function scBull(title,rows,note){var c=el('div','card'),t='<div class="row sp"><b>'+title+'</b></div><table class="sct"><tr><th>SCPI</th>'+(rows.some(function(x){return x.d})?'<th>Durée</th>':'')+'<th>Prix de la part</th><th>Parts</th><th>Montant</th></tr>';
  rows.forEach(function(x){var hd=rows.some(function(z){return z.d});t+=x.tot?'<tr class="best"><td colspan="'+(hd?4:3)+'"><b>Total'+(x.d?' '+x.d+' ans':'')+'</b></td><td><b>'+scEur2(x.inv)+'</b></td></tr>':'<tr><td>'+esc(x.n)+'</td>'+(hd?'<td>'+(x.d?x.d+' ans':'')+'</td>':'')+'<td>'+scEur2(x.pu)+'</td><td>'+x.parts+'</td><td><b>'+scEur2(x.inv)+'</b></td></tr>'});
