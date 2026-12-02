@@ -231,6 +231,7 @@ table.rg{width:100%;border-collapse:collapse}.rg th,.rg td{padding:7px 2px;font-
 <input type="password" id="pw" placeholder="Mot de passe (8 caractères minimum)" autocomplete="current-password">
 <input type="text" id="nm" placeholder="Prénom et initiale du nom (inscription uniquement)">
 <input type="text" id="cd" placeholder="Code d’invitation (inscription uniquement)">
+<label class="sctg" style="margin:2px 0 6px"><input type="checkbox" id="tonly"> Inscription : je veux seulement accéder aux outils (assistante, conjoint…)</label>
 <div class="row"><button class="btn p" id="login">Se connecter</button><button class="btn" id="signup">Créer mon compte</button></div>
 <p class="mut" id="msg" role="status"></p>
 </section>
@@ -433,7 +434,7 @@ document.addEventListener('visibilitychange',function(){
  askTodayR1()});
 setInterval(function(){if(me&&!document.hidden&&TODAY!==iso(new Date())&&idle())freshReload()},60000);
 /* Nouvelle version en ligne : une page restée ouverte (ordinateur, iPhone) se met à jour toute seule. Change APP_V à chaque mise en ligne. */
-var APP_V='2026-12-01a',newV=false;
+var APP_V='2026-12-02a',newV=false;
 function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/APP_V='([^']+)'/.exec(t||'');var tried='';try{tried=sessionStorage.getItem('f5_v')||''}catch(e){}if(m&&m[1]!==APP_V&&m[1]!==tried){newV=true;try{sessionStorage.setItem('f5_v',m[1])}catch(e){}toast('Nouvelle version de l’application : mise à jour…')}}).catch(function(){})}
 setInterval(function(){if(!document.hidden)checkVersion();if(newV&&idle())freshReload()},5*60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkVersion();if(newV&&idle())freshReload()}});
@@ -481,13 +482,15 @@ async function boot(){
  TODAY=iso(new Date());
  var s=(await sb.auth.getSession()).data.session;
  if(!s){showAuth();return}
- var p=await sb.from('profiles').select('id,name,role,run90').eq('id',s.user.id).single(),st=await sb.from('settings').select('start_date,rates_date').single();
+ var p=await sb.from('profiles').select('id,name,role,run90,tools_only').eq('id',s.user.id).single(),st=await sb.from('settings').select('start_date,rates_date').single();
  if(p.error||st.error){await sb.auth.signOut();showAuth();$('msg').textContent='Profil introuvable. Réessaie.';return}
  me=p.data;start=st.data.start_date;ratesDate=st.data.rates_date;
  await loadPrefs();
  $('auth').hidden=true;$('app').hidden=false;$('appname').hidden=true;
  var n=Math.floor((Date.parse(TODAY)-Date.parse('2026-01-01'))/864e5);$('motto').textContent=MOTTOS[((n%MOTTOS.length)+MOTTOS.length)%MOTTOS.length];
  $('who').textContent=me.name;
+ if(toolsOnly()){ /* compte « Outils uniquement » : ni Focus, ni exercice, ni classement */
+  setupTabs();await loadRates();showTab('outils');showTool('toolList');toolsRates();return}
  if(mojoOn())await loadMojo();
  await loadDefis();setupTabs();
  var mjDue=[];if(mojoOn()&&mp.start_day){var qa=await sb.from('r1_agenda').select('id,day').eq('user_id',me.id).eq('status','planned').lt('day',TODAY);mjDue=(qa.data||[]).filter(function(a){return a.day>=mp.start_day})}
@@ -524,7 +527,8 @@ async function openP(p){
 async function reloadMine(){mine=await loadCounts(me.id);if(tg&&tg.id===me.id)data=mine}
 
 /* ===== Onglets ===== */
-function setupTabs(){var isA=me.role==='admin',sd=!isA&&defiEligible();$('tabTeam').hidden=!isA;$('tabRun').hidden=!(isA||me.run90||(mojoOn()&&mp&&mp.rhythm==='90'));$('tabDefis').hidden=!sd;$('defiDot').hidden=true;$('defiBack').hidden=isA||!((prefs.defi_no&&!dst)||(defiRecent()&&dst.choice==='no'));
+function toolsOnly(){return !!me&&me.role!=='admin'&&!!me.tools_only}
+function setupTabs(){if(toolsOnly()){$('tabs').hidden=true;return}$('tabs').hidden=false;var isA=me.role==='admin',sd=!isA&&defiEligible();$('tabTeam').hidden=!isA;$('tabRun').hidden=!(isA||me.run90||(mojoOn()&&mp&&mp.rhythm==='90'));$('tabDefis').hidden=!sd;$('defiDot').hidden=true;$('defiBack').hidden=isA||!((prefs.defi_no&&!dst)||(defiRecent()&&dst.choice==='no'));
  $('tabs').style.gridTemplateColumns='repeat('+(3+(isA?2:0)+(sd?1:0))+',1fr)'}
 var topHome=null;function topPlace(t){ /* le top 5 du Focus s'affiche aussi en bas de Mon exercice et de 90 jours */
  var c=$('topCard'),sl=$('topSlot');if(!c||!sl)return;if(!topHome)topHome={p:c.parentNode,n:c.nextSibling};
@@ -784,7 +788,7 @@ async function r1Move(a){
  var v=await ask({title:'Reporter ce R1',node:node,buttons:[{t:'Valider',cls:'p',v:1},{t:'Annuler',v:0}]});
  if(!v||i.value<TODAY)return;var e=await sb.rpc('r1_move',{aid:a.id,nd:i.value});if(err(e))return;await loadAgenda();toast('R1 reporté')}
 var R1_HOUR=17,r1Asked={};
-async function askTodayR1(){
+async function askTodayR1(){if(toolsOnly())return;
  if(new Date().getHours()<R1_HOUR||askTodayR1.busy||!$('md').hidden)return;askTodayR1.busy=true;
  try{await loadAgenda()}catch(e){}
  var due=agenda.filter(function(a){return a.day===TODAY&&!r1Asked[a.id]});
@@ -1167,6 +1171,7 @@ async function renderTeam0(){
    if(!confirm('Es-tu sûr de vouloir remettre à zéro les compteurs du focus de '+p.name+' ?\nSeule la période du focus est concernée : les données de l’exercice sont conservées. Cette action est définitive.'))return;
    var e=await sb.rpc('reset_member',{uid:p.id});if(err(e,'Impossible'))return;renderTeam();loadTop()};
   ac.appendChild(z0);
+  if(!mineP){var to=el('button','btn sm','Accès outils uniquement');to.onclick=async function(){if(!confirm(p.name+' ne verra plus que l’onglet Outils et sortira des classements (ses chiffres sont conservés). Continuer ?'))return;var e=await sb.rpc('set_tools_only',{uid:p.id,v:true});if(err(e,'Impossible'))return;renderTeam();loadTop()};ac.appendChild(to)}
   if(!mineP){var rm=el('button','btn sm dg','Retirer de l’équipe');rm.onclick=async function(){
    if(!confirm('Es-tu sûr de vouloir retirer '+p.name+' de l’équipe ?\nSon compte et toutes ses données seront supprimés définitivement.'))return;
    var e=await sb.rpc('remove_member',{uid:p.id});if(err(e,'Impossible'))return;renderTeam();loadTop()};ac.appendChild(rm)}
@@ -1185,17 +1190,32 @@ async function renderTeam0(){
   if(!confirm('Es-tu sûr de vouloir changer la date de départ du focus pour le '+long(v)+' ?\nLe classement et les totaux repartiront de zéro pour toute l’équipe sur la nouvelle période de 5 semaines.')){sdI.value=start;return}
   var e=await sb.from('settings').update({start_date:v}).eq('id',1);if(e.error){toast('Modification impossible');sdI.value=start;return}start=v;renderTeam();loadTop();heroR()};
  d.appendChild(sdI);b.appendChild(d);
- var tx=el('div','card');tx.appendChild(el('h2','h','Taux de crédit par durée'));
- tx.appendChild(el('p','mut','Ces taux préremplissent l’outil « Mensualités de crédit » pour toute l’équipe. Mets-les à jour chaque lundi. Laisse vide si tu n’as pas de taux.'));
+ b.appendChild(await toolsCard());
+ b.appendChild(ratesCard(renderTeam));
+}
+/* Carte de mise à jour des taux de crédit : onglet Équipe (administrateur) et Outils (comptes « Outils uniquement ») */
+function ratesCard(after){
+ var tx=el('div','card');tx.id='ratesCard';tx.appendChild(el('h2','h','Taux de crédit par durée'));
+ tx.appendChild(el('p','mut','Ces taux préremplissent l’outil « Mensualités de crédit » pour toute l’équipe. À mettre à jour chaque lundi. Laisse vide s’il n’y a pas de taux.'));
  var form=el('div');form.innerHTML=[7,10,15,20,25].map(function(y){var v=rates[y];return '<div class="fld"><div class="lb"><label for="tx'+y+'">'+y+' ans</label><span><input type="text" inputmode="decimal" id="tx'+y+'" value="'+(v!=null?String(v).replace('.',','):'')+'"> %</span></div></div>'}).join('');
  tx.appendChild(form);
  tx.appendChild(el('div','tiny','Dernière mise à jour : '+(ratesDate?long(ratesDate)+' '+ratesDate.slice(0,4):'jamais')));
  var sv=el('button','btn p','Enregistrer les taux');sv.style.marginTop='10px';sv.onclick=async function(){
   var ys=[7,10,15,20,25],vs=ys.map(function(y){var s=document.getElementById('tx'+y).value.trim().replace(',','.');return s===''?null:parseFloat(s)});
   if(vs.some(function(v){return v!==null&&(isNaN(v)||v<0||v>20)})){toast('Un taux n’est pas valide');return}
-  var e=await sb.rpc('set_rates',{yrs:ys,rts:vs});if(err(e,'Impossible'))return;await loadRates();ratesDate=TODAY;toast('Taux enregistrés');renderTeam()};
- tx.appendChild(sv);b.appendChild(tx);
-}
+  var e=await sb.rpc('set_rates',{yrs:ys,rts:vs});if(err(e,'Impossible'))return;await loadRates();ratesDate=TODAY;toast('Taux enregistrés');after()};
+ tx.appendChild(sv);return tx}
+function toolsRates(){var tl=$('toolList'),o=$('ratesCard');if(o)o.remove();tl.appendChild(ratesCard(toolsRates))}
+/* Rubrique « Accès outils » de l'onglet Équipe */
+async function toolsCard(){var c=el('div','card');c.appendChild(el('h2','h','Accès outils'));
+ var r=await sb.from('profiles').select('id,name').eq('tools_only',true).order('name'),L=r.data||[];
+ c.appendChild(el('p','mut','Ces personnes voient uniquement l’onglet Outils et peuvent mettre à jour les taux de crédit. Elles ne comptent dans aucun classement ni total.'));
+ if(!L.length)c.appendChild(el('p','mut','Personne pour l’instant. Pour ajouter quelqu’un : il s’inscrit avec le code d’invitation en cochant « je veux seulement accéder aux outils », ou tu utilises le bouton « Accès outils uniquement » sur sa ligne du classement.'));
+ var ul=el('ul','rank');L.forEach(function(p){var li=el('li');li.style.flexWrap='wrap';li.appendChild(el('span',0,p.name)).style.cssText='font-weight:700;flex:1';
+  var b1=el('button','btn sm','Passer en participant');b1.onclick=async function(){if(!confirm(p.name+' aura de nouveau accès au Focus et à Mon exercice, et comptera dans les classements. Continuer ?'))return;var e=await sb.rpc('set_tools_only',{uid:p.id,v:false});if(err(e,'Impossible'))return;renderTeam();loadTop()};
+  var b2=el('button','btn sm dg','Retirer');b2.onclick=async function(){if(!confirm('Es-tu sûr de vouloir retirer '+p.name+' ?\nSon compte sera supprimé définitivement.'))return;var e=await sb.rpc('remove_member',{uid:p.id});if(err(e,'Impossible'))return;renderTeam()};
+  var ac=el('div','row');ac.style.cssText='gap:6px';ac.appendChild(b1);ac.appendChild(b2);li.appendChild(ac);ul.appendChild(li)});
+ if(L.length)c.appendChild(ul);return c}
 async function loadRates(){var r=await sb.from('credit_rates').select('*'),o={};(r.data||[]).forEach(function(x){o[x.years]=x.rate===null?null:Number(x.rate)});rates=o;var s=await sb.from('settings').select('rates_date').single();if(s.data)ratesDate=s.data.rates_date}
 var rates={};
 
@@ -1206,7 +1226,7 @@ $('login').onclick=async function(){
  if(r.error)$('msg').textContent='Connexion impossible. Vérifie ton e-mail et ton mot de passe.';else boot();
 };
 $('signup').onclick=async function(){
- var r=await sb.auth.signUp({email:$('em').value.trim(),password:$('pw').value,options:{data:{name:$('nm').value,code:$('cd').value.trim()}}});
+ var r=await sb.auth.signUp({email:$('em').value.trim(),password:$('pw').value,options:{data:{name:$('nm').value,code:$('cd').value.trim(),tools:$('tonly').checked?'true':''}}});
  if(r.error){$('msg').textContent='Inscription refusée. Vérifie le code d’invitation et le mot de passe (8 caractères minimum).';return}
  if(r.data.session)boot();else $('msg').textContent='Compte créé. Confirme ton e-mail, puis connecte-toi.';
 };
