@@ -434,7 +434,7 @@ document.addEventListener('visibilitychange',function(){
  askTodayR1()});
 setInterval(function(){if(me&&!document.hidden&&TODAY!==iso(new Date())&&idle())freshReload()},60000);
 /* Nouvelle version en ligne : une page restée ouverte (ordinateur, iPhone) se met à jour toute seule. Change APP_V à chaque mise en ligne. */
-var APP_V='2026-12-02a',newV=false;
+var APP_V='2026-12-02b',newV=false;
 function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/APP_V='([^']+)'/.exec(t||'');var tried='';try{tried=sessionStorage.getItem('f5_v')||''}catch(e){}if(m&&m[1]!==APP_V&&m[1]!==tried){newV=true;try{sessionStorage.setItem('f5_v',m[1])}catch(e){}toast('Nouvelle version de l’application : mise à jour…')}}).catch(function(){})}
 setInterval(function(){if(!document.hidden)checkVersion();if(newV&&idle())freshReload()},5*60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkVersion();if(newV&&idle())freshReload()}});
@@ -482,7 +482,9 @@ async function boot(){
  TODAY=iso(new Date());
  var s=(await sb.auth.getSession()).data.session;
  if(!s){showAuth();return}
- var p=await sb.from('profiles').select('id,name,role,run90,tools_only').eq('id',s.user.id).single(),st=await sb.from('settings').select('start_date,rates_date').single();
+ var p=await sb.from('profiles').select('id,name,role,run90,tools_only').eq('id',s.user.id).single();
+ if(p.error)p=await sb.from('profiles').select('id,name,role,run90').eq('id',s.user.id).single(); /* filet de sécurité si une colonne récente n'est pas lisible */
+ var st=await sb.from('settings').select('start_date,rates_date').single();
  if(p.error||st.error){await sb.auth.signOut();showAuth();$('msg').textContent='Profil introuvable. Réessaie.';return}
  me=p.data;start=st.data.start_date;ratesDate=st.data.rates_date;
  await loadPrefs();
