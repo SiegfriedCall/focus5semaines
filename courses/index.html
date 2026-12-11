@@ -185,8 +185,7 @@ body.shop .hideshop{display:none}
 <div class="ov c" id="login" hidden>
  <div class="sh">
   <h2>Bienvenue dans la team 🛒</h2>
-  <p>Entre le code de la famille, puis touche ton prénom. On ne te le redemandera plus.</p>
-  <input class="fld" id="code" placeholder="Code famille" autocapitalize="characters" autocomplete="off">
+  <p>Touche ton prénom. Ce téléphone s'en souviendra.</p>
   <div class="who" id="who"></div>
   <div class="err" id="lerr"></div>
   <div class="row"><button class="btn" id="lgo">C'est parti ⚡</button></div>
@@ -228,14 +227,24 @@ body.shop .hideshop{display:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="catalogue.js?v=2"></script>
 <script>
-var APP_V='2026-12-10b';
+var APP_V='2026-12-11a';
 var SB_URL='https://edmxxdtxjrvjwrepuxbm.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkbXh4ZHR4anJ2andyZXB1eGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMTg3NzMsImV4cCI6MjEwODY5NDc3M30.Z0e6sjg3jZTXjUKnw34z-07k7xMJqKUlXqIlMzDoct0';
 var PEOPLE=[['siegfried','Siegfried','#3DA2FF'],['belinda','Belinda','#FF5FA2'],['amaury','Amaury','#FF8A3D'],['charline','Charline','#C6FF3D']];
 var sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
 var $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
-var code=ls('gc_code')||'',me=ls('gc_me')||'',items=[],hist=[],seenAt=null,busy=0,lastOp=0,shop=false,wake=null,editId=null;
+var FAMILY='CADDIE67';
+/* Mémoire de l'appareil : localStorage + cookie de secours (certains navigateurs vident l'un ou l'autre) */
+function ck(k,v){if(v===undefined){var m=new RegExp('(?:^|; )'+k+'=([^;]*)').exec(document.cookie);return m?decodeURIComponent(m[1]):''}
+ document.cookie=k+'='+(v===null?'':encodeURIComponent(v))+';path=/;max-age='+(v===null?0:315360000)+';SameSite=Lax'}
+function remember(k,v){ls(k,v);try{ck(k,v)}catch(e){}}
+function recall(k){var v=ls(k);if(!v){try{v=ck(k)}catch(e){}if(v)ls(k,v)}else{try{if(ck(k)!==v)ck(k,v)}catch(e){}}return v||''}
+var PIDS={siegfried:1,belinda:1,amaury:1,charline:1};
+/* Lien perso : ...?moi=belinda reconnaît la personne directement */
+(function(){var m=/[?&]moi=([^&#]+)/.exec(location.search);if(m){var p=decodeURIComponent(m[1]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(PIDS[p])remember('gc_me',p)}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+var code=FAMILY,me=recall('gc_me'),items=[],hist=[],seenAt=null,busy=0,lastOp=0,shop=false,wake=null,editId=null;
 var RMAP={};RAYONS.forEach(function(r,i){RMAP[r[0]]={i:i,n:r[1],e:r[2],c:r[3]}});
 function person(id){for(var i=0;i<PEOPLE.length;i++)if(PEOPLE[i][0]===id)return PEOPLE[i];return [id,id,'#A8A3C7']}
 function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/\s+/g,' ').trim()}
@@ -256,14 +265,12 @@ function sync(){if(!code||!me||syncing)return Promise.resolve();syncing=true;var
 
 /* ---------- Connexion ---------- */
 var pick='';
-function showLogin(msg){$('app').hidden=true;$('addBar').hidden=true;$('login').hidden=false;$('code').value=code;$('lerr').textContent=msg||'';
+function showLogin(msg){$('app').hidden=true;$('addBar').hidden=true;$('login').hidden=false;$('lerr').textContent=msg||'';
  $('who').innerHTML=PEOPLE.map(function(p){return '<button data-p="'+p[0]+'" class="'+(pick===p[0]?'on':'')+'"><span class="av" style="background:'+p[2]+'">'+p[1][0]+'</span>'+p[1]+'</button>'}).join('')}
-$('who').onclick=function(e){var b=e.target.closest('button');if(!b)return;pick=b.dataset.p;[].forEach.call(this.children,function(c){c.classList.toggle('on',c===b)})};
-$('lgo').onclick=function(){var c=$('code').value.trim();if(!c){$('lerr').textContent='Entre le code famille';return}if(!pick){$('lerr').textContent='Touche ton prénom';return}
- code=c;$('lerr').textContent='';sb.rpc('courses_sync',{p_code:c}).then(function(r){if(r.error){$('lerr').textContent=/code/.test(r.error.message)?'Code incorrect':'Pas de connexion';return}
-  ls('gc_code',c);me=pick;ls('gc_me',me);start()})};
-function logout(msg){code='';ls('gc_code',null);showLogin(msg)}
-$('meAv').onclick=function(){ask('Changer de personne ?','Tu es connecté en tant que '+person(me)[1]+'.',function(){pick='';me='';ls('gc_me',null);showLogin()})};
+$('who').onclick=function(e){var b=e.target.closest('button');if(!b)return;pick=b.dataset.p;buzz();me=pick;remember('gc_me',me);start()};
+$('lgo').hidden=true;
+function logout(msg){toast(msg||'Erreur de connexion',true)}
+$('meAv').onclick=function(){ask('Changer de personne ?','Ce téléphone est reconnu comme celui de '+person(me)[1]+'.',function(){pick='';me='';remember('gc_me',null);showLogin()})};
 
 function start(){$('login').hidden=true;$('app').hidden=false;$('addBar').hidden=false;var p=person(me);$('meAv').textContent=p[1][0];$('meAv').style.background=p[2];
  seenAt=null;sync().then(checkRecipe)}
@@ -421,7 +428,7 @@ function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathnam
  var m=/APP_V='([^']+)'/.exec(t||'');if(m&&m[1]!==APP_V){newV=true;if(!busy&&$('edit').hidden&&!$('q').value)location.reload()}}).catch(function(){})}
 setInterval(checkVersion,5*60000);
 
-if(code&&me)start();else showLogin();
+if(me)start();else showLogin();
 </script>
 </body>
 </html>
