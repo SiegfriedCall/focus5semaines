@@ -156,6 +156,12 @@ body.shop .hideshop{display:none}
 .step button{width:58px;height:58px;border-radius:50%;background:var(--ink3);font-size:30px;font-weight:800}
 .step b{font-size:44px;font-weight:800;font-style:italic;min-width:70px;text-align:center}
 .qgrid{display:flex;flex-wrap:wrap;gap:8px}
+.drivebtn{width:100%;margin:16px 0 0;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:var(--r);
+ background:linear-gradient(100deg,#E2001A,#FF3D7F);color:#fff;box-shadow:0 8px 24px rgba(226,0,26,.3)}
+.drivebtn .e{font-size:28px}.drivebtn b{display:block;font-size:17px}.drivebtn small{opacity:.85;font-size:13px}
+.steps{margin:0 0 6px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;padding:7px 0;font-size:15px;line-height:1.35}
+.steps li:before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:800;font-size:13px;display:grid;place-items:center}
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);transform:translateX(-50%);background:var(--lime);color:var(--ink);font-weight:800;padding:11px 18px;
  border-radius:999px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:pop .3s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.e{background:var(--coral);color:#fff}
@@ -237,6 +243,21 @@ body.shop .hideshop{display:none}
  </div>
 </div>
 
+<div class="ov" id="drive" hidden>
+ <div class="sh">
+  <h2>🛒 Drive Auchan</h2>
+  <p id="dSub"></p>
+  <ul class="steps">
+   <li>Tu envoies la demande à Claude (le texte est déjà prêt).</li>
+   <li>Claude remplit ton panier Auchan Drive dans Chrome, sur ton Mac, avec vos produits habituels.</li>
+   <li>Pour un article flou ou en rupture, il te pose la question.</li>
+   <li>Il s'arrête avant le paiement : tu choisis le créneau et tu valides toi-même.</li>
+  </ul>
+  <p style="font-size:13px">Il faut que ton Mac soit allumé, avec Chrome ouvert.</p>
+  <div class="row"><button class="btn g" id="dCancel">Plus tard</button><button class="btn" id="dGo">Demander à Claude</button></div>
+ </div>
+</div>
+
 <div class="ov c" id="recipe" hidden>
  <div class="sh">
   <h2 id="rTitle"></h2>
@@ -257,7 +278,7 @@ body.shop .hideshop{display:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="catalogue.js?v=3"></script>
 <script>
-var APP_V='2026-12-11b';
+var APP_V='2026-12-11c';
 var SB_URL='https://edmxxdtxjrvjwrepuxbm.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkbXh4ZHR4anJ2andyZXB1eGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMTg3NzMsImV4cCI6MjEwODY5NDc3M30.Z0e6sjg3jZTXjUKnw34z-07k7xMJqKUlXqIlMzDoct0';
 var PEOPLE=[['siegfried','Siegfried','#3DA2FF'],['belinda','Belinda','#FF5FA2'],['amaury','Amaury','#FF8A3D'],['charline','Charline','#C6FF3D']];
@@ -334,10 +355,12 @@ function render(){
  var h='';RAYONS.forEach(function(r){var g=groups[r[0]];if(!g)return;
   h+='<div class="sec"><div class="sech"><span class="dot" style="background:'+r[3]+'"></span>'+r[2]+' '+r[1]+' <span class="n">'+g.length+'</span></div>';
   g.forEach(function(i){h+=row(i,r[3])});h+='</div>'});
+ if(todo.length)h+='<button class="drivebtn hideshop" id="driveBtn"><span class="e">🚗</span><span><b>Préparer le drive Auchan</b><small>Claude remplit le panier, tu valides</small></span></button>';
  if(done.length){h+='<div class="sec"><div class="sech"><span class="dot" style="background:var(--lime)"></span>✅ Dans le caddie <span class="n">'+done.length+'</span></div>';
   done.sort(function(a,b){return (b.checked_at||'')<(a.checked_at||'')?-1:1}).forEach(function(i){h+=row(i,'')});
   h+='<button class="finish" id="finish">🏁 Courses terminées : vider le caddie</button></div>'}
  $('list').innerHTML=h;
+ var db=$('driveBtn');if(db)db.onclick=openDrive;
  var f=$('finish');if(f)f.onclick=function(){ask('Courses terminées ? 🏆','Les '+done.length+' articles cochés quittent la liste. Ce qui n\'est pas coché reste pour la prochaine fois.',function(){
   items=items.filter(function(i){return !i.checked});render();op('courses_clear');if(shop)toggleShop();toast('Bravo la team ! 💪')})};
 }
@@ -452,6 +475,16 @@ $('qIn').onkeydown=function(e){if(e.key==='Enter')$('qInOk').click()};
 $('qClear').onclick=function(){doneQty('')};
 $('qCancel').onclick=function(){$('qty').hidden=true};
 $('qty').onclick=function(e){if(e.target===this)this.hidden=true};
+
+/* ---------- Drive Auchan ---------- */
+function openDrive(){var n=items.filter(function(i){return !i.checked}).length;
+ $('dSub').textContent=n+' article'+(n>1?'s':'')+' à mettre dans le panier.';$('drive').hidden=false}
+$('dCancel').onclick=function(){$('drive').hidden=true};
+$('drive').onclick=function(e){if(e.target===this)this.hidden=true};
+$('dGo').onclick=function(){var msg='Prépare mon drive Auchan à partir de la liste COURSES ESNAULT (demande de '+person(me)[1]+').';
+ try{navigator.clipboard.writeText(msg).catch(function(){})}catch(e){}
+ $('drive').hidden=true;toast('Demande copiée ✓ Colle-la dans Claude');
+ setTimeout(function(){location.href='https://claude.ai/new?q='+encodeURIComponent(msg)},700)};
 
 /* ---------- Modification ---------- */
 var eEmo='',eRay='';
