@@ -162,6 +162,34 @@ body.shop .hideshop{display:none}
 .steps{margin:0 0 6px;padding:0;list-style:none;counter-reset:s}
 .steps li{counter-increment:s;display:flex;gap:10px;padding:7px 0;font-size:15px;line-height:1.35}
 .steps li:before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:800;font-size:13px;display:grid;place-items:center}
+.tabs{display:flex;gap:6px;background:var(--ink2);border-radius:999px;padding:5px;margin:16px 0 0}
+.tabs button{flex:1;padding:10px;border-radius:999px;font-weight:800;font-size:15px;color:var(--mut)}
+.tabs button.on{background:var(--lime);color:var(--ink)}
+body.cards .listonly{display:none!important}
+body:not(.cards) .cardsonly{display:none!important}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.card{position:relative;aspect-ratio:1.586;border-radius:18px;padding:14px;text-align:left;color:#fff;overflow:hidden;
+ background:linear-gradient(135deg,var(--cc),color-mix(in srgb,var(--cc) 55%,#000));box-shadow:0 8px 22px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:space-between}
+.card:after{content:"";position:absolute;right:-30%;top:-40%;width:80%;height:120%;border-radius:50%;background:rgba(255,255,255,.12)}
+.card b{font-size:18px;font-weight:800;line-height:1.1;position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.card small{font-size:13px;opacity:.9;letter-spacing:1.5px;position:relative;z-index:1}
+.card:active{transform:scale(.97)}
+.cadd{aspect-ratio:1.586;border-radius:18px;border:2px dashed var(--line);color:var(--mut);font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.cadd span{font-size:28px;color:var(--lime)}
+.cview{position:fixed;inset:0;z-index:30;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px);gap:18px}
+.cview h2{margin:0;font-size:30px;font-weight:800;font-style:italic;text-align:center}
+.cview .band{width:100%;max-width:520px;height:10px;border-radius:5px}
+.cview .code{width:100%;max-width:520px;display:flex;justify-content:center}
+.cview .code svg,.cview .code img{width:100%;height:auto;max-height:42vh;image-rendering:pixelated}
+.cview .num{font-size:24px;font-weight:800;letter-spacing:3px;font-family:ui-monospace,Menlo,monospace;text-align:center;word-break:break-all}
+.cview .nt{color:#666;font-size:15px;text-align:center}
+.cview .acts{display:flex;gap:10px;width:100%;max-width:520px;margin-top:10px}
+.cview .acts button{flex:1;padding:15px;border-radius:999px;font-weight:800;font-size:16px;background:#111;color:#fff}
+.cview .acts button.g{background:#eee;color:#111}
+.cols{display:flex;flex-wrap:wrap;gap:8px}
+.cols button{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
+.cols button.on{border-color:#fff;box-shadow:0 0 0 2px var(--lime)}
+select.fld{appearance:none;-webkit-appearance:none}
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);transform:translateX(-50%);background:var(--lime);color:var(--ink);font-weight:800;padding:11px 18px;
  border-radius:999px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:pop .3s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.e{background:var(--coral);color:#fff}
@@ -176,11 +204,17 @@ body.shop .hideshop{display:none}
   <button class="av" id="meAv" aria-label="Changer de personne"></button>
  </div>
 
- <div class="stats">
+ <div class="tabs"><button id="tabL" class="on">🛒 Liste</button><button id="tabC">💳 Cartes</button></div>
+
+ <div class="cardsonly"><div class="cgrid" id="cgrid"></div>
+  <p class="hint" style="margin-top:14px">Tape une carte pour afficher son code-barres en grand à la caisse.</p></div>
+
+ <div class="stats listonly">
   <div class="big" id="nLeft">0</div>
   <div class="l" id="nLbl">à prendre</div>
   <button class="go" id="goBtn">GO 🏁</button>
  </div>
+ <div class="listonly">
  <div class="bar" id="bar" hidden><div id="barIn"></div></div>
 
  <div class="newbar" id="newbar" hidden><span id="newTxt"></span><button id="newOk">Vu ✓</button></div>
@@ -191,9 +225,10 @@ body.shop .hideshop{display:none}
  </div>
 
  <div id="list"></div>
+ </div>
 </div>
 
-<div class="add" id="addBar" hidden>
+<div class="add listonly" id="addBar" hidden>
  <div class="in">
   <div class="sug" id="sug" hidden></div>
   <div class="qbar" id="qbar" hidden><div class="t"><span id="qbT"></span><button id="qbX" aria-label="Fermer">✕</button></div><div class="qrow" id="qbR"></div></div>
@@ -243,6 +278,36 @@ body.shop .hideshop{display:none}
  </div>
 </div>
 
+<div class="cview" id="cview" hidden>
+ <h2 id="cvName"></h2>
+ <div class="band" id="cvBand"></div>
+ <div class="code" id="cvCode"></div>
+ <div class="num" id="cvNum"></div>
+ <div class="nt" id="cvNote"></div>
+ <div class="acts"><button class="g" id="cvEdit">Modifier</button><button id="cvClose">Fermer</button></div>
+</div>
+
+<div class="ov" id="cedit" hidden>
+ <div class="sh">
+  <h2 id="ceT">Nouvelle carte</h2>
+  <div class="lab">Enseigne</div>
+  <input class="fld" id="ceName" placeholder="ex. Auchan, Decathlon…">
+  <div class="lab">Numéro de la carte</div>
+  <input class="fld" id="ceNum" placeholder="les chiffres sous le code-barres" inputmode="text" autocapitalize="characters">
+  <div class="lab">Type de code</div>
+  <select class="fld" id="ceFmt">
+   <option value="auto">Automatique (recommandé)</option><option value="EAN13">Code-barres EAN-13</option><option value="EAN8">Code-barres EAN-8</option>
+   <option value="CODE128">Code-barres Code 128</option><option value="CODE39">Code-barres Code 39</option><option value="QR">QR code</option>
+  </select>
+  <div class="lab">Couleur</div>
+  <div class="cols" id="ceCol"></div>
+  <div class="lab">Note (facultatif)</div>
+  <input class="fld" id="ceNote" placeholder="ex. carte de Belinda, magasin de Haguenau…">
+  <div class="err" id="ceErr"></div>
+  <div class="row"><button class="btn r" id="ceDel">🗑</button><button class="btn g" id="ceCancel">Annuler</button><button class="btn" id="ceSave">Enregistrer</button></div>
+ </div>
+</div>
+
 <div class="ov" id="drive" hidden>
  <div class="sh">
   <h2>🛒 Drive Auchan</h2>
@@ -276,9 +341,11 @@ body.shop .hideshop{display:none}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="jsbarcode.min.js"></script>
+<script src="qrcode.js"></script>
 <script src="catalogue.js?v=3"></script>
 <script>
-var APP_V='2026-12-11c';
+var APP_V='2026-12-14a';
 var SB_URL='https://edmxxdtxjrvjwrepuxbm.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkbXh4ZHR4anJ2andyZXB1eGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMTg3NzMsImV4cCI6MjEwODY5NDc3M30.Z0e6sjg3jZTXjUKnw34z-07k7xMJqKUlXqIlMzDoct0';
 var PEOPLE=[['siegfried','Siegfried','#3DA2FF'],['belinda','Belinda','#FF5FA2'],['amaury','Amaury','#FF8A3D'],['charline','Charline','#C6FF3D']];
@@ -310,7 +377,9 @@ function rpc(fn,args){args=Object.assign({p_code:code},args||{});return sb.rpc(f
 function op(fn,args){busy++;return rpc(fn,args).catch(function(e){toast('Pas de réseau, on réessaie…',true);return new Promise(function(ok){setTimeout(ok,2500)}).then(function(){return rpc(fn,args)})})
  .catch(function(){toast('Non enregistré, vérifie ta connexion',true)}).then(function(){busy--;lastOp=Date.now();sync()})}
 var syncing=false;
-function sync(){if(!code||!me||syncing)return Promise.resolve();syncing=true;var t0=Date.now();
+var cards=[],cardsOk=false;
+function syncCards(){return rpc('courses_cards_get').then(function(d){cards=d||[];cardsOk=true;renderCards()}).catch(function(){})}
+function sync(){if(!code||!me||syncing)return Promise.resolve();if(tab==='C')syncCards();syncing=true;var t0=Date.now();
  return rpc('courses_sync').then(function(d){syncing=false;if(busy>0||lastOp>t0)return;items=d.items||[];hist=d.history||[];
   if(seenAt===null){seenAt=ls('gc_seen')||d.now;ls('gc_seen',d.now)}applyPending();render()}).catch(function(){syncing=false})}
 
@@ -323,7 +392,7 @@ $('lgo').hidden=true;
 function logout(msg){toast(msg||'Erreur de connexion',true)}
 $('meAv').onclick=function(){ask('Changer de personne ?','Ce téléphone est reconnu comme celui de '+person(me)[1]+'.',function(){pick='';me='';remember('gc_me',null);showLogin()})};
 
-function start(){$('login').hidden=true;$('app').hidden=false;$('addBar').hidden=false;var p=person(me);$('meAv').textContent=p[1][0];$('meAv').style.background=p[2];
+function start(){setTab(tab);$('login').hidden=true;$('app').hidden=false;$('addBar').hidden=false;var p=person(me);$('meAv').textContent=p[1][0];$('meAv').style.background=p[2];
  seenAt=null;sync().then(checkRecipe)}
 
 /* ---------- Nouveautés ---------- */
@@ -476,6 +545,49 @@ $('qClear').onclick=function(){doneQty('')};
 $('qCancel').onclick=function(){$('qty').hidden=true};
 $('qty').onclick=function(e){if(e.target===this)this.hidden=true};
 
+/* ---------- Onglets ---------- */
+var tab=ls('gc_tab')==='C'?'C':'L';
+function setTab(t){tab=t;ls('gc_tab',t);document.body.classList.toggle('cards',t==='C');$('tabL').classList.toggle('on',t==='L');$('tabC').classList.toggle('on',t==='C');
+ if(t==='C'){if(shop)toggleShop();renderCards();syncCards()}window.scrollTo(0,0)}
+$('tabL').onclick=function(){buzz();setTab('L')};$('tabC').onclick=function(){buzz();setTab('C')};
+
+/* ---------- Cartes de fidélité ---------- */
+var CCOLS=['#E2001A','#FF5A4E','#FF8A3D','#FFB020','#2BD96B','#00A6A0','#3DA2FF','#2B4FD9','#7C4DFF','#FF3D7F','#333344','#8B6B4A'];
+function digits(n){return (n||'').replace(/\s+/g,'')}
+function eanOk(d){var s=0;for(var i=0;i<d.length-1;i++)s+=(+d[i])*((d.length-1-i)%2?3:1);return (10-s%10)%10===+d[d.length-1]}
+function fmtOf(c){var n=digits(c.number);if(c.format&&c.format!=='auto')return c.format;
+ if(/^\d{13}$/.test(n)&&eanOk(n))return 'EAN13';if(/^\d{8}$/.test(n)&&eanOk(n))return 'EAN8';return 'CODE128'}
+function pretty(n){n=digits(n);return n.replace(/(.{4})(?=.)/g,'$1 ')}
+function renderCards(){if(!$('cgrid'))return;
+ $('cgrid').innerHTML=cards.map(function(c){return '<button class="card" data-c="'+c.id+'" style="--cc:'+esc(c.color||'#3DA2FF')+'"><b>'+esc(c.name)+'</b><small>•••• '+esc(digits(c.number).slice(-4))+'</small></button>'}).join('')+
+  '<button class="cadd" id="cAdd"><span>＋</span>Ajouter une carte</button>';
+ $('cAdd').onclick=function(){openCardEdit(null)}}
+$('cgrid').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(!b)return;var c=cards.find(function(x){return x.id===b.dataset.c});if(c)showCard(c)});
+var cvCard=null,cvWake=null;
+function showCard(c){cvCard=c;$('cvName').textContent=c.name;$('cvBand').style.background=c.color||'#3DA2FF';$('cvNum').textContent=pretty(c.number);$('cvNote').textContent=c.note||'';
+ var f=fmtOf(c),n=digits(c.number),box=$('cvCode');box.innerHTML='';
+ try{if(f==='QR'){var q=qrcode(0,'M');q.addData(c.number);q.make();box.innerHTML=q.createImgTag(10,0);box.querySelector('img').style.maxWidth='300px'}
+  else{var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');box.appendChild(svg);JsBarcode(svg,n,{format:f,displayValue:false,margin:16,height:150,width:3,background:'#fff'})}}
+ catch(e){try{box.innerHTML='';var s2=document.createElementNS('http://www.w3.org/2000/svg','svg');box.appendChild(s2);JsBarcode(s2,n,{format:'CODE128',displayValue:false,margin:16,height:150,width:3})}catch(e2){box.textContent='Code illisible : vérifie le numéro'}}
+ $('cview').hidden=false;buzz();try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){cvWake=w}).catch(function(){})}catch(e){}}
+function closeCard(){$('cview').hidden=true;try{cvWake&&cvWake.release()}catch(e){}cvWake=null}
+$('cvClose').onclick=closeCard;
+$('cvEdit').onclick=function(){var c=cvCard;closeCard();openCardEdit(c)};
+var ceId=null,ceCol=CCOLS[6];
+function openCardEdit(c){ceId=c?c.id:null;$('ceT').textContent=c?'Modifier '+c.name:'Nouvelle carte';$('ceName').value=c?c.name:'';$('ceNum').value=c?c.number:'';
+ $('ceFmt').value=c?(c.format||'auto'):'auto';$('ceNote').value=c?(c.note||''):'';ceCol=c?(c.color||CCOLS[6]):CCOLS[cards.length%CCOLS.length];$('ceErr').textContent='';$('ceDel').hidden=!c;
+ $('ceCol').innerHTML=CCOLS.map(function(x){return '<button data-col="'+x+'" class="'+(x===ceCol?'on':'')+'" style="background:'+x+'"></button>'}).join('');$('cedit').hidden=false}
+$('ceCol').onclick=function(e){var b=e.target.closest('button');if(!b)return;ceCol=b.dataset.col;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)})};
+$('ceCancel').onclick=function(){$('cedit').hidden=true};
+$('cedit').onclick=function(e){if(e.target===this)this.hidden=true};
+$('ceSave').onclick=function(){var n=$('ceName').value.trim(),num=$('ceNum').value.trim();if(!n||!num){$('ceErr').textContent='Il faut l\'enseigne et le numéro';return}
+ var f=$('ceFmt').value;if((f==='EAN13'&&!/^\d{13}$/.test(digits(num)))||(f==='EAN8'&&!/^\d{8}$/.test(digits(num)))){$('ceErr').textContent='Ce numéro ne correspond pas à ce type de code';return}
+ var args={p_id:ceId,p_name:n,p_number:num,p_format:f,p_color:ceCol,p_note:$('ceNote').value.trim(),p_by:me};$('cedit').hidden=true;
+ if(ceId){var c=cards.find(function(x){return x.id===ceId});if(c){c.name=n;c.number=num;c.format=f;c.color=ceCol;c.note=args.p_note}}else cards.push({id:'tmp'+Math.random(),name:n,number:num,format:f,color:ceCol,note:args.p_note});
+ renderCards();toast('💳 Carte '+n+' enregistrée');rpc('courses_cards_save',args).then(syncCards).catch(function(){toast('Non enregistrée, vérifie ta connexion',true)})};
+$('ceDel').onclick=function(){var id=ceId,c=cards.find(function(x){return x.id===id});$('cedit').hidden=true;
+ ask('Supprimer la carte '+(c?c.name:'')+' ?','Elle disparaîtra pour toute la famille.',function(){cards=cards.filter(function(x){return x.id!==id});renderCards();rpc('courses_cards_delete',{p_id:id}).then(syncCards).catch(function(){toast('Pas de réseau',true)})})};
+
 /* ---------- Drive Auchan ---------- */
 function openDrive(){var n=items.filter(function(i){return !i.checked}).length;
  $('dSub').textContent=n+' article'+(n>1?'s':'')+' à mettre dans le panier.';$('drive').hidden=false}
@@ -509,7 +621,7 @@ function ask(t,txt,yes){$('cTitle').textContent=t;$('cTxt').textContent=txt;$('c
 
 /* ---------- Mode magasin ---------- */
 function toggleShop(){shop=!shop;document.body.classList.toggle('shop',shop);$('goBtn').classList.toggle('on',shop);$('goBtn').textContent=shop?'STOP ⏹':'GO 🏁';
- if(shop){toast('Mode magasin : écran toujours allumé 🔥');try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wake=w})}catch(e){}}
+ if(shop){toast('Mode magasin : écran toujours allumé 🔥');try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){})}catch(e){}}
  else{try{wake&&wake.release()}catch(e){}wake=null}window.scrollTo({top:0,behavior:'smooth'})}
 $('goBtn').onclick=toggleShop;
 
@@ -531,7 +643,7 @@ window.addEventListener('hashchange',function(){if(code&&me)checkRecipe()});
 var hiddenAt=0;
 document.addEventListener('visibilitychange',function(){if(document.hidden){hiddenAt=Date.now();ls('gc_seen',new Date().toISOString());return}
  if(!code||!me)return;if(hiddenAt&&Date.now()-hiddenAt>120000)reopen();else sync();checkVersion()});
-setInterval(function(){if(!document.hidden&&$('edit').hidden&&$('qty').hidden)sync()},4000);
+setInterval(function(){if(!document.hidden&&$('edit').hidden&&$('qty').hidden&&$('cedit').hidden)sync()},4000);
 var newV=false;
 function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
  var m=/APP_V='([^']+)'/.exec(t||'');if(m&&m[1]!==APP_V){newV=true;if(!busy&&$('edit').hidden&&!$('q').value)location.reload()}}).catch(function(){})}
