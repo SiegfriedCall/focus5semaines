@@ -434,7 +434,7 @@ document.addEventListener('visibilitychange',function(){
  askTodayR1()});
 setInterval(function(){if(me&&!document.hidden&&TODAY!==iso(new Date())&&idle())freshReload()},60000);
 /* Nouvelle version en ligne : une page restée ouverte (ordinateur, iPhone) se met à jour toute seule. Change APP_V à chaque mise en ligne. */
-var APP_V='2026-12-02d',newV=false;
+var APP_V='2026-12-17a',newV=false;
 function checkVersion(){if(newV||!navigator.onLine)return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/APP_V='([^']+)'/.exec(t||'');var tried='';try{tried=sessionStorage.getItem('f5_v')||''}catch(e){}if(m&&m[1]!==APP_V&&m[1]!==tried){newV=true;try{sessionStorage.setItem('f5_v',m[1])}catch(e){}toast('Nouvelle version de l’application : mise à jour…')}}).catch(function(){})}
 setInterval(function(){if(!document.hidden)checkVersion();if(newV&&idle())freshReload()},5*60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){checkVersion();if(newV&&idle())freshReload()}});
@@ -883,14 +883,14 @@ async function renderExo(){
 }
 
 /* ===== MOJO (barème détaillé, Mon exercice) ===== */
-var MOJO_ALL=false; /* phase 1 : administrateur seul. Passer à true pour ouvrir à tous. */
+var MOJO_ALL=true; /* ouvert à toute l'équipe le 17/12/2026 (false = administrateur seul) */
 var MJ_CATS=[
  ['c1','C1','Savoir créer la relation'],['c2','C2','Savoir inviter'],['c3','C3','Savoir présenter'],
  ['c4','C4','Savoir aider à la décision'],['c5','C5','Savoir engager la décision'],['c6','C6','Savoir faire du suivi'],
  ['c7','C7','Promouvoir équipe et événements'],['dv','Divers','Divers']];
 var MJ=[
  ['pc','c1','Prise de contact',2,'Ajout d’un nom avec ses coordonnées à ta liste de noms.'],
- ['cq','c1','Contacter quelqu’un',0.1,'Envoi d’un contact sur les réseaux sociaux.'],
+ ['cq','c1','Contacter quelqu’un sur les réseaux',0.1,'Envoi d’un contact sur les réseaux sociaux.'],
  ['cr','c1','Contact ou relance',1,'Échange d’un message, mail, texto ou autre.'],
  ['inv','c2','Invitation (téléphone, live)',2,'Invitation personnalisée par téléphone ou en direct, ou validation d’une prise de RDV. Exclus : mailing groupé, simple invitation à un événement Facebook.'],
  ['exp','c2','Participant à une exposition',3,'Un invité participe à une conférence, une FIAD, un Objectif Manager, une Rentrée non commerciale…'],
